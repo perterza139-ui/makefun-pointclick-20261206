@@ -26,6 +26,36 @@ import {
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Preflight: fail fast with a plain message when the entry is missing
+// its page or its screenshots, instead of letting buildDossier refuse
+// with the first of many reasons. Screenshots are 3 or 4 JPEG/PNG
+// images, each at most 256 KiB — the caps the scorer enforces.
+function preflight(): void {
+  const problems: string[] = [];
+  if (!existsSync(join(here, 'game', 'index.html'))) {
+    problems.push('game/index.html is missing (the page a browser opens)');
+  }
+  const shotsDir = join(here, 'screenshots');
+  if (!existsSync(shotsDir)) {
+    problems.push('screenshots/ is missing (it holds 3 or 4 real renders)');
+  } else {
+    const shots = readdirSync(shotsDir).filter((n) => !n.startsWith('.'));
+    if (shots.length < 3 || shots.length > 4) {
+      problems.push(`screenshots/ holds ${shots.length} images (needs 3 or 4)`);
+    }
+    for (const name of shots) {
+      const bytes = lstatSync(join(shotsDir, name)).size;
+      if (bytes > 262144) problems.push(`screenshots/${name} is ${bytes.toLocaleString('en-US')} bytes (max 262,144)`);
+    }
+  }
+  if (problems.length > 0) {
+    console.error('main.ts: entry is not ready to hand in:');
+    for (const p of problems) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+}
+
+preflight();
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -48,6 +78,7 @@ const caps: DossierCaps = {
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
   console.log('dossier.json written');
+  printSummary(out);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path
@@ -55,6 +86,36 @@ try {
   // from you, so a local run (above) is where you read this before submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// ---- build summary: what went into /output, so a local run shows it ----
+
+/** Count the files under `dir` (recursively) and their bytes. */
+function treeSummary(dir: string): { files: number; bytes: number } {
+  let files = 0;
+  let bytes = 0;
+  const stack = [dir];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    for (const e of readdirSync(cur, { withFileTypes: true })) {
+      const p = join(cur, e.name);
+      if (e.isDirectory()) stack.push(p);
+      else if (e.isFile()) {
+        files++;
+        bytes += lstatSync(p).size;
+      }
+    }
+  }
+  return { files, bytes };
+}
+
+/** Print what the hand-in holds: game files, screenshots and dossier. */
+function printSummary(outDir: string): void {
+  const n = (v: number): string => v.toLocaleString('en-US');
+  const game = treeSummary(join(outDir, 'game'));
+  const shots = treeSummary(join(outDir, 'screenshots'));
+  const dossierBytes = lstatSync(join(outDir, 'dossier.json')).size;
+  console.log(`hand-in: game/ ${n(game.files)} files, ${n(game.bytes)} bytes; screenshots/ ${n(shots.files)} files, ${n(shots.bytes)} bytes; dossier.json ${n(dossierBytes)} bytes`);
 }
 
 // ---- dossier refusals: every reason buildDossier would refuse, listed ----
