@@ -16,7 +16,7 @@ import {
 } from './puzzle.js';
 import { renderScene, renderHoverFrame, STAGE_W, STAGE_H } from './scene.js';
 import { renderKeeper, stepKeeper } from './keeper.js';
-import { renderForeground } from './depth.js';
+import { preloadBackdrops } from './backdrops.js';
 import { spotAt } from './hotspots.js';
 import { renderPack, itemAt } from './inventory.js';
 import { renderDialogue, buttonAt } from './dialogue.js';
@@ -40,11 +40,11 @@ const SHOT_STATES = {
   },
   play(g) {
     // mid-game: the gull has been fed and has told you about the oil.
-    // The keeper stands by the railing, the gull's line and the two
+    // The keeper stands on the shore, the gull's line and the two
     // inventory objects are all on screen.
     g.gullFed = true;
     g.knowsOil = true;
-    g.keeperX = 430;
+    g.keeperX = 320;
     g.facing = 1;
     say(g, 'gull', "The oil's in the old sea-chest, keeper. Your brass key opens her. Mind the dark.");
   },
@@ -183,16 +183,12 @@ function draw() {
   ctx.clearRect(0, 0, STAGE_W, STAGE_H);
   if (s.screen === 'title') {
     renderScene(ctx, { ...s, dawn: 0 });
-    renderForeground(ctx, s);
     paintTitle(ctx);
     return;
   }
   renderScene(ctx, s);
   renderHoverFrame(ctx, s, s.screen === 'play' ? hoverId : null);
   renderKeeper(ctx, s);
-  // the foreground sits in front of the keeper's boots, so he walks
-  // behind the rocks and grass at the cliff's edge
-  renderForeground(ctx, s);
   renderDialogue(ctx, s);
   renderPack(ctx, s);
   if (hoverId && s.screen === 'play') paintTooltip(ctx);
@@ -280,4 +276,12 @@ function paintEnding(ctx) {
 applyShotParam();
 // a handle for automated playthrough tests; harmless in play.
 window.__keeperState = s;
-requestAnimationFrame(tick);
+// the painted backdrops are local files, but the game must never
+// paint a blank scene while they load: wait for all three before
+// the first frame.
+preloadBackdrops().then(() => {
+  requestAnimationFrame(tick);
+}).catch((err) => {
+  console.error(err);
+  requestAnimationFrame(tick);
+});
