@@ -1,13 +1,19 @@
 // keeper.js — the lighthouse keeper: a small oilskin figure who walks
-// along the cliff top to whatever you clicked, then does the job.
+// along the shore to whatever you clicked, then does the job.
 // Walking is the game's pacing: a click is a walk first, an action
 // second, so nothing answers before the keeper gets there.
+//
+// He is drawn to sit in the painting, not on top of it: his coat has
+// wobbly hand-drawn edges (wpoly) and a soft watercolour wash, his
+// collar and hat band are rounded, and the hand lantern pools warm
+// light on the ground around his boots. No hard black outlines, no
+// flat vector fill.
 //
 // The figure is drawn from a short table of body parts (each a shape
 // with an offset from his boots), so his silhouette can be tuned by
 // editing numbers, not paths.
 import { FLOOR_Y } from './scene.js';
-import { PAL } from './palette.js';
+import { PAL, wpoly, wash } from './palette.js';
 import { lightPool } from './depth.js';
 import { sound } from './audio.js';
 
@@ -54,22 +60,18 @@ function paintPart(ctx, s, part) {
     return;
   }
   if (kind === 'shadow') {
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, rest[0], rest[1], 0, 0, Math.PI * 2);
-    ctx.fill();
+    // a soft wash under his boots, not a hard ellipse, so he stands
+    // on the painted ground instead of on a vector shadow
+    wash(ctx, x, y, rest[0], [10, 6, 2], 0.35);
     return;
   }
   if (kind === 'coat') {
-    // oilskin coat: a warm russet bell shape, not cold blue-grey
-    ctx.fillStyle = PAL.coat;
-    ctx.beginPath();
-    ctx.moveTo(-16, 0);
-    ctx.quadraticCurveTo(-20, -34, -10, -44);
-    ctx.lineTo(10, -44);
-    ctx.quadraticCurveTo(20, -34, 16, 0);
-    ctx.closePath();
-    ctx.fill();
+    // oilskin coat: a warm russet bell shape with wobbly hand-drawn
+    // edges, and a soft wash where the lantern light catches it
+    wpoly(ctx, [
+      [-16, 0], [-20, -34], [-10, -44], [10, -44], [20, -34], [16, 0],
+    ], PAL.coat, 2, 61);
+    wash(ctx, 6, -22, 16, [255, 200, 120], 0.18);
     // fold lines, so the coat hangs in cloth, not in one flat shape
     ctx.strokeStyle = 'rgba(30,12,6,0.4)';
     ctx.lineWidth = 1.5;
@@ -94,11 +96,16 @@ function paintPart(ctx, s, part) {
     return;
   }
   if (kind === 'collar') {
+    // a rounded collar, not a hard rectangle
     ctx.fillStyle = PAL.collar;
-    ctx.fillRect(-10, y, 20, 4);
+    ctx.beginPath();
+    ctx.roundRect(-10, y, 20, 4, 2);
+    ctx.fill();
     return;
   }
   if (kind === 'head') {
+    // a soft wash first, so the head has no hard edge against the sky
+    wash(ctx, x, y, 12, [217, 180, 143], 0.5);
     ctx.fillStyle = PAL.skin;
     ctx.beginPath();
     ctx.arc(x, y, 9, 0, Math.PI * 2);
@@ -113,14 +120,19 @@ function paintPart(ctx, s, part) {
     return;
   }
   if (kind === 'hat') {
-    // wide-brimmed hat, amber as the collar, with a dark band
+    // wide-brimmed hat, amber as the collar, with a soft dark band
+    wash(ctx, x, y, 18, [201, 161, 58], 0.4);
     ctx.fillStyle = PAL.collar;
     ctx.beginPath();
     ctx.ellipse(x, y, 16, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(-7, -68, 14, 11);
-    ctx.fillStyle = '#3a2a16';
-    ctx.fillRect(-7, -61, 14, 3);
+    ctx.beginPath();
+    ctx.roundRect(-7, -68, 14, 11, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(58,42,22,0.85)';
+    ctx.beginPath();
+    ctx.roundRect(-7, -61, 14, 3, 1.5);
+    ctx.fill();
   }
 }
 
@@ -141,7 +153,9 @@ function paintLantern(ctx, s) {
   ctx.lineTo(lx, -36);
   ctx.stroke();
   ctx.fillStyle = '#3a2c16';
-  ctx.fillRect(lx - 5, -36, 10, 14);
+  ctx.beginPath();
+  ctx.roundRect(lx - 5, -36, 10, 14, 2);
+  ctx.fill();
   ctx.fillStyle = '#ffd97a';
   ctx.fillRect(lx - 3, -33, 6, 8);
 }
