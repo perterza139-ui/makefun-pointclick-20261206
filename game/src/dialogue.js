@@ -2,7 +2,7 @@
 // gull's speech bubble, and the two buttons the gull's visit offers:
 // feed it a crumb, or shoo it away. The bar always shows the latest
 // line, so a screenshot always has dialogue in it.
-import { STAGE_W } from './scene.js';
+import { STAGE_W, PAL } from './palette.js';
 import { perchOf } from './hotspots.js';
 
 const BAR_TOP = 560;
@@ -40,15 +40,15 @@ function fitLines(ctx, text, maxW) {
 }
 
 function paintBar(ctx, s) {
-  ctx.fillStyle = 'rgba(12,10,20,0.88)';
+  ctx.fillStyle = PAL.barBg;
   ctx.fillRect(0, BAR_TOP, STAGE_W, BAR_TALL);
-  ctx.strokeStyle = 'rgba(200,180,140,0.3)';
+  ctx.strokeStyle = PAL.barLine;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, BAR_TOP);
   ctx.lineTo(STAGE_W, BAR_TOP);
   ctx.stroke();
-  const voiceColor = s.speaker === 'gull' ? '#cfe3ff' : '#ffe9b0';
+  const voiceColor = s.speaker === 'gull' ? '#a8d8c8' : '#ffe9b0';
   const who = s.speaker === 'gull' ? 'Gull:' : s.speaker === 'keeper' ? 'Keeper:' : '';
   const maxW = s.choosing ? STAGE_W - 480 : STAGE_W - 140;
   const lines = fitLines(ctx, s.line, maxW);
@@ -57,7 +57,7 @@ function paintBar(ctx, s) {
     ctx.fillStyle = voiceColor;
     ctx.font = 'italic 15px Georgia, serif';
     ctx.fillText(who, 24, BAR_TOP + 24);
-    ctx.fillStyle = '#ece8f2';
+    ctx.fillStyle = PAL.creamText;
     ctx.font = '17px Georgia, serif';
     ctx.fillText(lines[0], 100, BAR_TOP + 24);
     ctx.fillText(lines[1], 100, BAR_TOP + 46);
@@ -65,7 +65,7 @@ function paintBar(ctx, s) {
     ctx.fillStyle = voiceColor;
     ctx.font = 'italic 15px Georgia, serif';
     ctx.fillText(who, 24, BAR_TOP + 38);
-    ctx.fillStyle = '#ece8f2';
+    ctx.fillStyle = PAL.creamText;
     ctx.font = '17px Georgia, serif';
     ctx.fillText(lines[0] || '', 100, BAR_TOP + 38);
   }
@@ -74,8 +74,8 @@ function paintBar(ctx, s) {
 function paintChoices(ctx, s) {
   if (!s.choosing) return;
   for (const b of choiceButtons()) {
-    ctx.fillStyle = '#2c2438';
-    ctx.strokeStyle = '#e8c860';
+    ctx.fillStyle = PAL.slotBg;
+    ctx.strokeStyle = PAL.gold;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(b.x, b.y, b.w, b.h, 8);
@@ -97,8 +97,8 @@ function paintBubble(ctx, s) {
   const bh = blines.length > 1 ? 62 : 40;
   const bx = Math.max(12, Math.min(STAGE_W - bw - 12, p.x - bw / 2));
   const by = p.y - 30 - bh;
-  ctx.fillStyle = 'rgba(244,246,248,0.95)';
-  ctx.strokeStyle = '#8a94a8';
+  ctx.fillStyle = PAL.paper;
+  ctx.strokeStyle = PAL.paperLine;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(bx, by, bw, bh, 10);
@@ -110,7 +110,7 @@ function paintBubble(ctx, s) {
   ctx.lineTo(p.x, by + bh + 14);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#22222c';
+  ctx.fillStyle = PAL.ink;
   ctx.textAlign = 'center';
   ctx.fillText(blines[0] || '', bx + bw / 2, by + 25);
   if (blines[1]) ctx.fillText(blines[1], bx + bw / 2, by + 47);

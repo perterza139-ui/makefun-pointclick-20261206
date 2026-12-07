@@ -6,7 +6,7 @@
 //
 // Each slot is one row of a small table (id, label, painter), so the
 // strip is rendered by a single loop instead of a branch per object.
-import { STAGE_W, STAGE_H } from './scene.js';
+import { STAGE_W, STAGE_H, PAL } from './palette.js';
 
 const STRIP_TOP = 628;
 const SLOT_W = 280;
@@ -116,8 +116,8 @@ export function itemAt(s, px, py) {
 function paintSlot(ctx, s, it, i, n) {
   const r = slotBox(i, n);
   const held = s.held === it.id;
-  ctx.fillStyle = held ? '#3a2f1a' : '#221d2e';
-  ctx.strokeStyle = held ? '#e8c860' : '#5a5170';
+  ctx.fillStyle = held ? PAL.slotHeldBg : PAL.slotBg;
+  ctx.strokeStyle = held ? PAL.gold : PAL.slotLine;
   ctx.lineWidth = held ? 3 : 1.5;
   ctx.beginPath();
   ctx.roundRect(r.x, r.y + 22, r.w, r.h - 22, 8);
@@ -126,12 +126,12 @@ function paintSlot(ctx, s, it, i, n) {
   const cx = r.x + 44;
   const cy = r.y + 22 + (r.h - 22) / 2;
   it.paint(ctx, cx, cy, s);
-  ctx.fillStyle = held ? '#ffe9a0' : '#d8d2e6';
+  ctx.fillStyle = held ? '#ffe9a0' : PAL.creamText;
   ctx.font = '16px Georgia, serif';
   ctx.textAlign = 'left';
   ctx.fillText(it.name, r.x + 78, cy + 5);
   if (held) {
-    ctx.fillStyle = '#e8c860';
+    ctx.fillStyle = PAL.gold;
     ctx.font = '12px Georgia, serif';
     ctx.fillText('in hand', r.x + 78, cy + 22);
   }
@@ -139,15 +139,15 @@ function paintSlot(ctx, s, it, i, n) {
 
 export function renderPack(ctx, s) {
   ctx.save();
-  ctx.fillStyle = '#14101e';
+  ctx.fillStyle = PAL.stripBg;
   ctx.fillRect(0, STRIP_TOP - 10, STAGE_W, STAGE_H - STRIP_TOP + 10);
-  ctx.strokeStyle = 'rgba(200,180,140,0.35)';
+  ctx.strokeStyle = PAL.barLine;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, STRIP_TOP - 10);
   ctx.lineTo(STAGE_W, STRIP_TOP - 10);
   ctx.stroke();
-  ctx.fillStyle = '#8f86a8';
+  ctx.fillStyle = PAL.dimText;
   ctx.font = '13px Georgia, serif';
   ctx.textAlign = 'left';
   ctx.fillText('INVENTORY — click an object to take it in hand', 24, STRIP_TOP + 18);

@@ -7,6 +7,7 @@
 // with an offset from his boots), so his silhouette can be tuned by
 // editing numbers, not paths.
 import { FLOOR_Y } from './scene.js';
+import { PAL } from './palette.js';
 import { sound } from './audio.js';
 
 const PACE = 260; // pixels per second
@@ -53,8 +54,8 @@ function paintPart(ctx, s, part) {
     return;
   }
   if (kind === 'coat') {
-    // oilskin coat: a dark bell shape
-    ctx.fillStyle = '#232c3e';
+    // oilskin coat: a warm russet bell shape, not cold blue-grey
+    ctx.fillStyle = PAL.coat;
     ctx.beginPath();
     ctx.moveTo(-16, 0);
     ctx.quadraticCurveTo(-20, -34, -10, -44);
@@ -62,30 +63,37 @@ function paintPart(ctx, s, part) {
     ctx.quadraticCurveTo(20, -34, 16, 0);
     ctx.closePath();
     ctx.fill();
+    // a warm amber rim where the lantern light catches the coat
+    ctx.strokeStyle = 'rgba(255,200,120,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, -44);
+    ctx.quadraticCurveTo(20, -34, 16, 0);
+    ctx.stroke();
     return;
   }
   if (kind === 'collar') {
-    ctx.fillStyle = '#c9a13a';
+    ctx.fillStyle = PAL.collar;
     ctx.fillRect(-10, y, 20, 4);
     return;
   }
   if (kind === 'head') {
-    ctx.fillStyle = '#d9b48f';
+    ctx.fillStyle = PAL.skin;
     ctx.beginPath();
     ctx.arc(x, y, 9, 0, Math.PI * 2);
     ctx.fill();
     return;
   }
   if (kind === 'beard') {
-    ctx.fillStyle = '#cfc4b0';
+    ctx.fillStyle = PAL.beard;
     ctx.beginPath();
     ctx.arc(2 * s.facing, y, 6, 0, Math.PI * 2);
     ctx.fill();
     return;
   }
   if (kind === 'hat') {
-    // wide-brimmed hat, yellow as the collar
-    ctx.fillStyle = '#c9a13a';
+    // wide-brimmed hat, amber as the collar
+    ctx.fillStyle = PAL.collar;
     ctx.beginPath();
     ctx.ellipse(x, y, 16, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();

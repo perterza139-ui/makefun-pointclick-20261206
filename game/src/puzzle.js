@@ -193,7 +193,7 @@ function workLamp(s) {
   s.lampLit = true;
   s.finished = true;
   s.held = null;
-  say(s, 'keeper', 'The fireflies rise, and the lamp catches — gold, then white, then a beam across the whole grey sea.');
+  say(s, 'keeper', 'The fireflies rise, and the lamp catches — gold, then white, then a beam across the whole rosy sea.');
   sound.chime();
 }
 

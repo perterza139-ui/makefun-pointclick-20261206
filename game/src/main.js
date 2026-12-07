@@ -60,7 +60,7 @@ const SHOT_STATES = {
     g.dawn = 1;
     g.screen = 'end';
     g.keeperX = 700;
-    say(g, 'keeper', 'Dawn breaks over the grey sea. The light is home.');
+    say(g, 'keeper', 'Dawn breaks over the rosy sea. The light is home.');
   },
   inside(g) {
     // inside the tower: the clockwork is wound, the gull watches from
@@ -200,7 +200,7 @@ function paintTooltip(ctx) {
   const tw = ctx.measureText(hoverLabel).width;
   const bx = Math.max(8, Math.min(STAGE_W - tw - 28, pointerX + 14));
   const by = Math.max(8, pointerY - 30);
-  ctx.fillStyle = 'rgba(12,10,20,0.9)';
+  ctx.fillStyle = 'rgba(26,14,6,0.9)';
   ctx.beginPath();
   ctx.roundRect(bx, by, tw + 20, 26, 6);
   ctx.fill();
@@ -210,25 +210,29 @@ function paintTooltip(ctx) {
 
 function paintTitle(ctx) {
   ctx.save();
-  ctx.fillStyle = 'rgba(8,8,18,0.45)';
+  // the bottom band is dead space on the title screen (the dialogue
+  // and inventory strips are not painted here), so fill it warm
+  ctx.fillStyle = '#1c120a';
+  ctx.fillRect(0, 560, STAGE_W, STAGE_H - 560);
+  ctx.fillStyle = 'rgba(20,10,6,0.45)';
   ctx.fillRect(0, 0, STAGE_W, STAGE_H);
   const cx = STAGE_W / 2;
   text(ctx, "The Lighthouse Keeper's", cx, 190, '64px Georgia, serif', '#f2e6c8', 'center');
   text(ctx, 'Last Night', cx, 270, '64px Georgia, serif', '#f2e6c8', 'center');
-  text(ctx, 'A point-and-click tale in one stormy night', cx, 312, 'italic 22px Georgia, serif', '#c8b98a', 'center');
+  text(ctx, 'A point-and-click tale in one stormy night', cx, 312, 'italic 22px Georgia, serif', '#d8b48f', 'center');
   const pulse = 0.65 + 0.35 * Math.sin(s.clock * 2.2);
   ctx.globalAlpha = pulse;
   text(ctx, '— Click to begin —', cx, 382, '20px Georgia, serif', '#ffe9a0', 'center');
   ctx.globalAlpha = 1;
-  text(ctx, 'Click the lamp, the chest, the gull — and the tower door. Mind what the gull remembers.', cx, 432, '15px Georgia, serif', '#9a90b0', 'center');
+  text(ctx, 'Click the lamp, the chest, the gull — and the tower door. Mind what the gull remembers.', cx, 432, '15px Georgia, serif', '#b09a80', 'center');
   ctx.restore();
 }
 
 function paintEnding(ctx) {
   ctx.save();
-  ctx.fillStyle = 'rgba(20,10,8,0.35)';
+  ctx.fillStyle = 'rgba(40,18,8,0.35)';
   ctx.fillRect(0, 0, STAGE_W, 300);
-  text(ctx, 'Dawn breaks over the grey sea.', 60, 140, '50px Georgia, serif', '#fff2cf');
+  text(ctx, 'Dawn breaks over the rosy sea.', 60, 140, '50px Georgia, serif', '#fff2cf');
   text(ctx, 'The light is home. The keeper did it — with a gull, a key, a jar of fireflies, and gears that turn again.', 60, 192, 'italic 23px Georgia, serif', '#ffe9a0');
   ctx.globalAlpha = 0.65 + 0.35 * Math.sin(s.clock * 2.2);
   text(ctx, '— Click to play again —', 60, 252, '19px Georgia, serif', '#ffe9a0');
