@@ -16,6 +16,7 @@ import {
 } from './puzzle.js';
 import { renderScene, renderHoverFrame, STAGE_W, STAGE_H } from './scene.js';
 import { renderKeeper, stepKeeper } from './keeper.js';
+import { renderForeground } from './depth.js';
 import { spotAt } from './hotspots.js';
 import { renderPack, itemAt } from './inventory.js';
 import { renderDialogue, buttonAt } from './dialogue.js';
@@ -182,12 +183,16 @@ function draw() {
   ctx.clearRect(0, 0, STAGE_W, STAGE_H);
   if (s.screen === 'title') {
     renderScene(ctx, { ...s, dawn: 0 });
+    renderForeground(ctx, s);
     paintTitle(ctx);
     return;
   }
   renderScene(ctx, s);
   renderHoverFrame(ctx, s, s.screen === 'play' ? hoverId : null);
   renderKeeper(ctx, s);
+  // the foreground sits in front of the keeper's boots, so he walks
+  // behind the rocks and grass at the cliff's edge
+  renderForeground(ctx, s);
   renderDialogue(ctx, s);
   renderPack(ctx, s);
   if (hoverId && s.screen === 'play') paintTooltip(ctx);
@@ -216,7 +221,25 @@ function paintTitle(ctx) {
   ctx.fillRect(0, 560, STAGE_W, STAGE_H - 560);
   ctx.fillStyle = 'rgba(20,10,6,0.45)';
   ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+  // a thin double gold frame around the title, with a small diamond
+  // at each corner — the title reads as a frontispiece, not bare text
   const cx = STAGE_W / 2;
+  ctx.strokeStyle = 'rgba(232,200,96,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(90, 120, STAGE_W - 180, 350);
+  ctx.strokeStyle = 'rgba(232,200,96,0.25)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(96, 126, STAGE_W - 192, 338);
+  ctx.fillStyle = 'rgba(232,200,96,0.85)';
+  for (const [dx, dy] of [[90, 120], [STAGE_W - 90, 120], [90, 470], [STAGE_W - 90, 470]]) {
+    ctx.beginPath();
+    ctx.moveTo(dx, dy - 5);
+    ctx.lineTo(dx + 5, dy);
+    ctx.lineTo(dx, dy + 5);
+    ctx.lineTo(dx - 5, dy);
+    ctx.closePath();
+    ctx.fill();
+  }
   text(ctx, "The Lighthouse Keeper's", cx, 190, '64px Georgia, serif', '#f2e6c8', 'center');
   text(ctx, 'Last Night', cx, 270, '64px Georgia, serif', '#f2e6c8', 'center');
   text(ctx, 'A point-and-click tale in one stormy night', cx, 312, 'italic 22px Georgia, serif', '#d8b48f', 'center');
@@ -233,6 +256,21 @@ function paintEnding(ctx) {
   ctx.fillStyle = 'rgba(40,18,8,0.35)';
   ctx.fillRect(0, 0, STAGE_W, 300);
   text(ctx, 'Dawn breaks over the rosy sea.', 60, 140, '50px Georgia, serif', '#fff2cf');
+  // a thin gold rule under the title line, with a small diamond
+  ctx.strokeStyle = 'rgba(232,200,96,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(60, 162);
+  ctx.lineTo(560, 162);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(232,200,96,0.85)';
+  ctx.beginPath();
+  ctx.moveTo(310, 157);
+  ctx.lineTo(315, 162);
+  ctx.lineTo(310, 167);
+  ctx.lineTo(305, 162);
+  ctx.closePath();
+  ctx.fill();
   text(ctx, 'The light is home. The keeper did it — with a gull, a key, a jar of fireflies, and gears that turn again.', 60, 192, 'italic 23px Georgia, serif', '#ffe9a0');
   ctx.globalAlpha = 0.65 + 0.35 * Math.sin(s.clock * 2.2);
   text(ctx, '— Click to play again —', 60, 252, '19px Georgia, serif', '#ffe9a0');

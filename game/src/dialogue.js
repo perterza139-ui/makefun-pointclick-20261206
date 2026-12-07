@@ -42,12 +42,30 @@ function fitLines(ctx, text, maxW) {
 function paintBar(ctx, s) {
   ctx.fillStyle = PAL.barBg;
   ctx.fillRect(0, BAR_TOP, STAGE_W, BAR_TALL);
+  // a double hairline, not one flat rule, with a small gold diamond
+  // at each end — the bar reads as a bound page, not a plain strip
   ctx.strokeStyle = PAL.barLine;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, BAR_TOP);
   ctx.lineTo(STAGE_W, BAR_TOP);
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(216,180,90,0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, BAR_TOP + 3);
+  ctx.lineTo(STAGE_W, BAR_TOP + 3);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(232,200,96,0.8)';
+  for (const dx of [14, STAGE_W - 14]) {
+    ctx.beginPath();
+    ctx.moveTo(dx, BAR_TOP + 8);
+    ctx.lineTo(dx + 4, BAR_TOP + 12);
+    ctx.lineTo(dx, BAR_TOP + 16);
+    ctx.lineTo(dx - 4, BAR_TOP + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
   const voiceColor = s.speaker === 'gull' ? '#a8d8c8' : '#ffe9b0';
   const who = s.speaker === 'gull' ? 'Gull:' : s.speaker === 'keeper' ? 'Keeper:' : '';
   const maxW = s.choosing ? STAGE_W - 480 : STAGE_W - 140;
@@ -103,6 +121,12 @@ function paintBubble(ctx, s) {
   ctx.beginPath();
   ctx.roundRect(bx, by, bw, bh, 10);
   ctx.fill();
+  ctx.stroke();
+  // a fine inner border, so the bubble reads as a piece of paper
+  ctx.strokeStyle = 'rgba(168,135,60,0.45)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(bx + 3.5, by + 3.5, bw - 7, bh - 7, 7);
   ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(p.x - 8, by + bh);

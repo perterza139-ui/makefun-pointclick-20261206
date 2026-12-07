@@ -123,6 +123,12 @@ function paintSlot(ctx, s, it, i, n) {
   ctx.roundRect(r.x, r.y + 22, r.w, r.h - 22, 8);
   ctx.fill();
   ctx.stroke();
+  // a fine inner border, so each slot reads as a framed card
+  ctx.strokeStyle = held ? 'rgba(232,200,96,0.5)' : 'rgba(138,107,50,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(r.x + 3.5, r.y + 25.5, r.w - 7, r.h - 29, 6);
+  ctx.stroke();
   const cx = r.x + 44;
   const cy = r.y + 22 + (r.h - 22) / 2;
   it.paint(ctx, cx, cy, s);
@@ -141,11 +147,18 @@ export function renderPack(ctx, s) {
   ctx.save();
   ctx.fillStyle = PAL.stripBg;
   ctx.fillRect(0, STRIP_TOP - 10, STAGE_W, STAGE_H - STRIP_TOP + 10);
+  // a double hairline above the strip, matching the dialogue bar
   ctx.strokeStyle = PAL.barLine;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, STRIP_TOP - 10);
   ctx.lineTo(STAGE_W, STRIP_TOP - 10);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(216,180,90,0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, STRIP_TOP - 7);
+  ctx.lineTo(STAGE_W, STRIP_TOP - 7);
   ctx.stroke();
   ctx.fillStyle = PAL.dimText;
   ctx.font = '13px Georgia, serif';

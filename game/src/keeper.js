@@ -8,6 +8,7 @@
 // editing numbers, not paths.
 import { FLOOR_Y } from './scene.js';
 import { PAL } from './palette.js';
+import { lightPool } from './depth.js';
 import { sound } from './audio.js';
 
 const PACE = 260; // pixels per second
@@ -34,6 +35,7 @@ export function stepKeeper(s, dt) {
 // (0, 0), facing right; the whole figure is flipped by `facing` where
 // a part cares about direction.
 const PARTS = [
+  ['lightpool', 0, 2],
   ['shadow', 0, 2, 26, 6],
   ['coat', 0, 0],
   ['collar', 0, -46],
@@ -46,6 +48,11 @@ function paintPart(ctx, s, part) {
   const [kind, dx, dy, ...rest] = part;
   const x = dx * 1;
   const y = dy;
+  if (kind === 'lightpool') {
+    // the hand lantern pools warm light on the ground around his boots
+    lightPool(ctx, x, y, 52, 10, [255, 200, 120], 0.30);
+    return;
+  }
   if (kind === 'shadow') {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
@@ -62,6 +69,20 @@ function paintPart(ctx, s, part) {
     ctx.lineTo(10, -44);
     ctx.quadraticCurveTo(20, -34, 16, 0);
     ctx.closePath();
+    ctx.fill();
+    // fold lines, so the coat hangs in cloth, not in one flat shape
+    ctx.strokeStyle = 'rgba(30,12,6,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6, -42);
+    ctx.quadraticCurveTo(-8, -22, -6, -2);
+    ctx.moveTo(5, -42);
+    ctx.quadraticCurveTo(7, -22, 5, -2);
+    ctx.stroke();
+    // a brass button at the chest
+    ctx.fillStyle = '#c9a13a';
+    ctx.beginPath();
+    ctx.arc(0, -30, 2.2, 0, Math.PI * 2);
     ctx.fill();
     // a warm amber rim where the lantern light catches the coat
     ctx.strokeStyle = 'rgba(255,200,120,0.35)';
@@ -92,12 +113,14 @@ function paintPart(ctx, s, part) {
     return;
   }
   if (kind === 'hat') {
-    // wide-brimmed hat, amber as the collar
+    // wide-brimmed hat, amber as the collar, with a dark band
     ctx.fillStyle = PAL.collar;
     ctx.beginPath();
     ctx.ellipse(x, y, 16, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillRect(-7, -68, 14, 11);
+    ctx.fillStyle = '#3a2a16';
+    ctx.fillRect(-7, -61, 14, 3);
   }
 }
 

@@ -6,6 +6,7 @@
 // the cliffside outside. The keeper walks the same floor line (y = 520),
 // so his figure and the pocket hotspot need no special case in here.
 import { STAGE_W, STAGE_H, FLOOR_Y, PAL, disc, oval, poly, seg, box, wpoly, wash, grain } from './palette.js';
+import { lightPool, dustMotes } from './depth.js';
 
 // A brass gear: a toothed wheel with spokes and a hub. It turns when
 // the clockwork is wound (angle from the game clock), and stands still
@@ -59,6 +60,24 @@ function walls(ctx) {
   for (let row = 0; row < 7; row++) {
     const y = 62 + row * 66;
     seg(ctx, [[0, y], [STAGE_W, y]], 'rgba(255,200,120,0.10)', 1);
+  }
+  // a few stones catch the lamplight a little more than their
+  // neighbours, so the wall is built of blocks, not one flat fill
+  const lit = [
+    [180, 140, 120, 56], [560, 200, 100, 56], [980, 140, 130, 56],
+    [340, 330, 110, 56], [1120, 330, 100, 56], [700, 60, 120, 52],
+  ];
+  for (const [x, y, w, h] of lit) {
+    ctx.fillStyle = 'rgba(255,200,120,0.05)';
+    ctx.fillRect(x, y, w, h);
+  }
+  const dim = [
+    [40, 200, 100, 56], [880, 60, 110, 56], [1200, 200, 80, 56],
+    [480, 400, 110, 56], [60, 400, 90, 56],
+  ];
+  for (const [x, y, w, h] of dim) {
+    ctx.fillStyle = 'rgba(10,5,2,0.12)';
+    ctx.fillRect(x, y, w, h);
   }
   // floor of worn warm slabs
   box(ctx, 0, FLOOR_Y, STAGE_W, STAGE_H - FLOOR_Y, PAL.floor);
@@ -165,6 +184,10 @@ function clockwork(ctx, s) {
   glow.addColorStop(1, 'rgba(255,214,130,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(520, 120, 540, 520);
+  // a pool of light on the floor under the gears, and dust motes
+  // drifting in the lamplight, so the room's air has something in it
+  lightPool(ctx, 790, 528, 150, 22, [255, 200, 120], s.clockworkWound ? 0.28 : 0.12);
+  dustMotes(ctx, 790, 380, 200, s, 14, [255, 220, 150]);
 }
 
 function pegAndKey(ctx, s) {
@@ -203,6 +226,9 @@ function exitDoor(ctx) {
 }
 
 function lanternGlow(ctx) {
+  // a warm wash on the wall behind the lantern, so the light lives on
+  // the stone, not just in the air
+  wash(ctx, 640, 150, 200, [255, 200, 120], 0.12);
   const halo = ctx.createRadialGradient(640, 150, 4, 640, 150, 240);
   halo.addColorStop(0, 'rgba(255,214,130,0.32)');
   halo.addColorStop(1, 'rgba(255,214,130,0)');
@@ -210,6 +236,8 @@ function lanternGlow(ctx) {
   ctx.fillRect(380, 0, 520, 420);
   box(ctx, 632, 138, 16, 24, '#3a2c16');
   disc(ctx, 640, 150, 7, '#ffd97a');
+  // a pool of light on the floor beneath the lantern
+  lightPool(ctx, 640, 528, 110, 16, [255, 210, 130], 0.20);
 }
 
 export function renderInterior(ctx, s) {

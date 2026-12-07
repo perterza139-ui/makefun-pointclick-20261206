@@ -13,6 +13,7 @@
 // washes, so it reads as a painted storybook, not a flat vector render.
 import { perchOf, spotsFor } from './hotspots.js';
 import { renderInterior } from './interior.js';
+import { fog, beam, reflections } from './depth.js';
 import {
   STAGE_W, STAGE_H, FLOOR_Y, PAL, blend, rgb,
   disc, oval, poly, seg, box, wpoly, wash, grain,
@@ -78,6 +79,7 @@ export function renderScene(ctx, s) {
   moon(ctx, d);
   dawnSun(ctx, d);
   sea(ctx, s, d);
+  fog(ctx, s, d);
   cliff(ctx);
   tower(ctx, s);
   rail(ctx);
@@ -180,6 +182,20 @@ function sea(ctx, s, d) {
   wash(ctx, 640, 420, 380, [255, 170, 110], 0.08 + d * 0.10);
   wash(ctx, 150, 470, 220, [40, 120, 130], 0.12);
   ctx.save();
+  // a deeper, darker swell underneath: slower, dimmer, so the sea has
+  // two depths instead of one flat sheet of lines
+  ctx.strokeStyle = `rgba(6,40,50,${0.55 - d * 0.15})`;
+  ctx.lineWidth = 3;
+  for (let row = 0; row < 2; row++) {
+    const y = 424 + row * 34;
+    ctx.beginPath();
+    for (let x = 0; x <= STAGE_W; x += 48) {
+      const yy = y + Math.sin(x * 0.012 + s.clock * 0.55 + row * 2.1) * 5;
+      if (x === 0) ctx.moveTo(x, yy);
+      else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
   ctx.strokeStyle = `rgba(${PAL.waveLine[0][0]},${PAL.waveLine[0][1]},${PAL.waveLine[0][2]},${0.30 - d * 0.08})`;
   ctx.lineWidth = 2;
   for (let row = 0; row < 4; row++) {
@@ -204,16 +220,9 @@ function sea(ctx, s, d) {
     ctx.quadraticCurveTo(x + 44, y + 5, x + 58, y - 2);
     ctx.stroke();
   }
-  if (s.lampLit) {
-    // the lit lamp throws a shimmering path of gold across the water
-    const shimmer = 0.5 + 0.3 * Math.sin(s.clock * 2.1);
-    ctx.fillStyle = `rgba(255,214,130,${0.12 * shimmer})`;
-    for (let i = 0; i < 6; i++) {
-      const w = 60 + i * 22;
-      const y = 412 + i * 14;
-      ctx.fillRect(905 - w / 2, y, w, 5);
-    }
-  }
+  // the moon and the lit lamp throw shimmering paths across the
+  // water — vertical streaks that wobble with the clock
+  reflections(ctx, s, d);
   ctx.restore();
 }
 
@@ -252,19 +261,54 @@ function tower(ctx, s) {
       [tx - tw / 2 + in0, y0], [tx + tw / 2 - in0, y0],
       [tx + tw / 2 - in1, y1], [tx - tw / 2 + in1, y1],
     ], bands[i], 2, 11 + i);
+    // brick courses: faint horizontal seams and a slight per-course
+    // tint, so the tower reads as built stone, not four flat bands
+    for (let c = 1; c < 4; c++) {
+      const cy = y0 + ((y1 - y0) * c) / 4;
+      const cin = in0 + ((in1 - in0) * c) / 4;
+      seg(ctx, [[tx - tw / 2 + cin + 2, cy], [tx + tw / 2 - cin - 2, cy]], 'rgba(60,25,10,0.28)', 1.5);
+      if (c % 2 === 0) {
+        poly(ctx, [
+          [tx - tw / 2 + cin + 2, cy - ((y1 - y0) / 4)],
+          [tx + tw / 2 - cin - 2, cy - ((y1 - y0) / 4)],
+          [tx + tw / 2 - cin - 2, cy], [tx - tw / 2 + cin + 2, cy],
+        ], 'rgba(255,220,160,0.06)');
+      }
+    }
     // soft warm shading on the tower's right side
     poly(ctx, [
       [tx + tw / 2 - 16 - in0, y0], [tx + tw / 2 - in0, y0],
       [tx + tw / 2 - in1, y1], [tx + tw / 2 - 16 - in1, y1],
     ], 'rgba(90,40,20,0.20)');
   }
+  // a small tower window on the second band: framed, mullioned, warm
+  // with lamplight from inside
+  const wy = 262;
+  const ww = 26;
+  const wh = 38;
+  box(ctx, tx - ww / 2 - 3, wy - 3, ww + 6, wh + 6, '#3a2a1a');
+  box(ctx, tx - ww / 2, wy, ww, wh, s.lampLit ? '#ffd98a' : '#2a2118');
+  if (s.lampLit) wash(ctx, tx, wy + wh / 2, 40, [255, 200, 110], 0.35);
+  seg(ctx, [[tx, wy], [tx, wy + wh]], '#3a2a1a', 2.5);
+  seg(ctx, [[tx - ww / 2, wy + wh / 2], [tx + ww / 2, wy + wh / 2]], '#3a2a1a', 2.5);
   // the tower door, warm arched wood at the base — the hotspot the
   // keeper walks to when you click it (box 876,428 58x74)
   wpoly(ctx, [
     [880, 500], [880, 446], [894, 430], [916, 430], [930, 446], [930, 500],
   ], PAL.wood, 2, 23);
+  // two raised panels, hinges, and the knob — a door you can believe
+  ctx.strokeStyle = 'rgba(30,18,8,0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(886, 440, 15, 22);
+  ctx.strokeRect(909, 440, 15, 22);
+  ctx.strokeRect(886, 468, 15, 24);
+  ctx.strokeRect(909, 468, 15, 24);
+  ctx.fillStyle = '#2c1e10';
+  ctx.fillRect(880, 452, 8, 4);
+  ctx.fillRect(880, 480, 8, 4);
   seg(ctx, [[905, 432], [905, 500]], 'rgba(30,18,8,0.5)', 2);
   disc(ctx, 922, 470, 4, PAL.brass);
+  disc(ctx, 922, 470, 1.8, '#6b4a10');
   // a warm sliver of light under the door
   box(ctx, 882, 496, 46, 4, 'rgba(255,210,130,0.55)');
   // gallery deck and its little railing, under the lamp room
@@ -275,22 +319,9 @@ function tower(ctx, s) {
     seg(ctx, [[x, topY - 14], [x, topY - 34]], '#5a4028', 3);
   }
   lampRoom(ctx, s, tx);
-  if (!s.lampLit) return;
-  // the beam: a slow sweeping cone of amber light, with a wider softer
-  // cone behind it so the light feels like it fills the night
-  const ang = -0.5 + 0.45 * Math.sin(s.clock * 0.35);
-  ctx.save();
-  ctx.translate(tx, 132);
-  ctx.rotate(ang);
-  const wide = ctx.createLinearGradient(0, 0, -700, 0);
-  wide.addColorStop(0, 'rgba(255,200,110,0.26)');
-  wide.addColorStop(1, 'rgba(255,200,110,0)');
-  poly(ctx, [[0, -26], [-700, -150], [-700, 150], [0, 26]], wide);
-  const beam = ctx.createLinearGradient(0, 0, -700, 0);
-  beam.addColorStop(0, 'rgba(255,220,140,0.6)');
-  beam.addColorStop(1, 'rgba(255,220,140,0)');
-  poly(ctx, [[0, -14], [-700, -100], [-700, 100], [0, 14]], beam);
-  ctx.restore();
+  // the beam: a volumetric cone with a soft-edged core, a wide halo
+  // and dust motes inside the light — see depth.js
+  if (s.lampLit) beam(ctx, s, tx);
 }
 
 function lampRoom(ctx, s, tx) {
@@ -342,9 +373,26 @@ function trunk(ctx, s) {
   for (let i = 1; i < 4; i++) {
     seg(ctx, [[x, y + (h * i) / 4], [x + w, y + (h * i) / 4]], 'rgba(30,16,6,0.35)', 2);
   }
+  // brass bands with rivets, and a proper lock: a brass plate with a
+  // keyhole, instead of a bare dark dot
   box(ctx, x + 18, y, 10, h, PAL.brass);
   box(ctx, x + w - 28, y, 10, h, PAL.brass);
-  disc(ctx, x + w / 2, y + h / 2 + 4, 5, '#241a10');
+  ctx.fillStyle = '#8a6b32';
+  for (const bx of [x + 23, x + w - 23]) {
+    for (const ry of [y + 12, y + h / 2, y + h - 12]) {
+      disc(ctx, bx, ry, 2.2, '#8a6b32');
+      disc(ctx, bx, ry, 1, '#e8c860');
+    }
+  }
+  ctx.fillStyle = '#c9a13a';
+  ctx.beginPath();
+  ctx.roundRect(x + w / 2 - 11, y + h / 2 - 9, 22, 18, 3);
+  ctx.fill();
+  ctx.fillStyle = '#241a10';
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + h / 2 - 1, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(x + w / 2 - 1.5, y + h / 2 + 1, 3, 6);
   if (s.trunkOpen) {
     ctx.save();
     ctx.translate(x, y);
@@ -368,8 +416,28 @@ function gull(ctx, s) {
   ctx.save();
   ctx.translate(p.x, p.y + bob);
   poly(ctx, [[-16, 2], [-30, -6], [-28, 6]], '#e8dcc0'); // tail
+  // tail feather separations, so the tail is feathers, not a triangle
+  ctx.strokeStyle = 'rgba(120,100,70,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-18, 1);
+  ctx.lineTo(-28, -4);
+  ctx.moveTo(-18, 3);
+  ctx.lineTo(-27, 4);
+  ctx.stroke();
   oval(ctx, 0, 0, 22, 13, -0.15, '#fff8e8'); // body, warm cream
   oval(ctx, -2, -2, 14, 7, -0.35, '#e0cfa8'); // folded wing
+  // wing shading: two curved strokes following the wing's fold
+  ctx.strokeStyle = 'rgba(120,100,70,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-14, -4);
+  ctx.quadraticCurveTo(-2, -8, 10, -4);
+  ctx.moveTo(-12, 0);
+  ctx.quadraticCurveTo(-1, -4, 11, 0);
+  ctx.stroke();
+  // a soft warm wash on the breast, where the lantern light falls
+  wash(ctx, 8, 6, 12, [255, 200, 130], 0.25);
   ctx.save();
   ctx.translate(16, -12);
   ctx.rotate(tilt); // idle head tilt — it is always watching you
