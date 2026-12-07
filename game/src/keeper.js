@@ -1,0 +1,126 @@
+// keeper.js — the lighthouse keeper: a small oilskin figure who walks
+// along the cliff top to whatever you clicked, then does the job.
+// Walking is the game's pacing: a click is a walk first, an action
+// second, so nothing answers before the keeper gets there.
+//
+// The figure is drawn from a short table of body parts (each a shape
+// with an offset from his boots), so his silhouette can be tuned by
+// editing numbers, not paths.
+import { FLOOR_Y } from './scene.js';
+import { sound } from './audio.js';
+
+const PACE = 260; // pixels per second
+let strideClock = 0;
+
+export function stepKeeper(s, dt) {
+  if (s.keeperTarget === null || s.keeperTarget === undefined) return;
+  const gap = s.keeperTarget - s.keeperX;
+  if (Math.abs(gap) < 4) {
+    s.keeperX = s.keeperTarget;
+    s.keeperTarget = null;
+    return;
+  }
+  s.facing = gap > 0 ? 1 : -1;
+  s.keeperX += Math.sign(gap) * Math.min(Math.abs(gap), PACE * dt);
+  strideClock += dt;
+  if (strideClock > 0.28) {
+    strideClock = 0;
+    sound.step();
+  }
+}
+
+// Each part: [shape, ...args]. Shapes are drawn relative to the boots
+// (0, 0), facing right; the whole figure is flipped by `facing` where
+// a part cares about direction.
+const PARTS = [
+  ['shadow', 0, 2, 26, 6],
+  ['coat', 0, 0],
+  ['collar', 0, -46],
+  ['head', 0, -52],
+  ['beard', 0, -45],
+  ['hat', 0, -58],
+];
+
+function paintPart(ctx, s, part) {
+  const [kind, dx, dy, ...rest] = part;
+  const x = dx * 1;
+  const y = dy;
+  if (kind === 'shadow') {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rest[0], rest[1], 0, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (kind === 'coat') {
+    // oilskin coat: a dark bell shape
+    ctx.fillStyle = '#232c3e';
+    ctx.beginPath();
+    ctx.moveTo(-16, 0);
+    ctx.quadraticCurveTo(-20, -34, -10, -44);
+    ctx.lineTo(10, -44);
+    ctx.quadraticCurveTo(20, -34, 16, 0);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+  if (kind === 'collar') {
+    ctx.fillStyle = '#c9a13a';
+    ctx.fillRect(-10, y, 20, 4);
+    return;
+  }
+  if (kind === 'head') {
+    ctx.fillStyle = '#d9b48f';
+    ctx.beginPath();
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (kind === 'beard') {
+    ctx.fillStyle = '#cfc4b0';
+    ctx.beginPath();
+    ctx.arc(2 * s.facing, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (kind === 'hat') {
+    // wide-brimmed hat, yellow as the collar
+    ctx.fillStyle = '#c9a13a';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-7, -68, 14, 11);
+  }
+}
+
+function paintLantern(ctx, s) {
+  // a hand lantern in the leading hand: a warm glow in the dark
+  const lx = 20 * s.facing;
+  const halo = ctx.createRadialGradient(lx, -30, 2, lx, -30, 34);
+  halo.addColorStop(0, 'rgba(255,210,120,0.5)');
+  halo.addColorStop(1, 'rgba(255,210,120,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(lx, -30, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#2a2118';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(10 * s.facing, -38);
+  ctx.lineTo(lx, -36);
+  ctx.stroke();
+  ctx.fillStyle = '#3a2c16';
+  ctx.fillRect(lx - 5, -36, 10, 14);
+  ctx.fillStyle = '#ffd97a';
+  ctx.fillRect(lx - 3, -33, 6, 8);
+}
+
+export function renderKeeper(ctx, s) {
+  const walking = s.keeperTarget !== null && s.keeperTarget !== undefined;
+  const bob = walking ? Math.sin(s.clock * 14) * 2.5 : Math.sin(s.clock * 1.8) * 1;
+  ctx.save();
+  ctx.translate(s.keeperX, FLOOR_Y + bob);
+  for (const part of PARTS) paintPart(ctx, s, part);
+  paintLantern(ctx, s);
+  ctx.restore();
+}
