@@ -53,12 +53,28 @@ const SHOT_STATES = {
     g.knowsOil = true;
     g.trunkOpen = true;
     g.lampOiled = true;
+    g.hasWindingKey = true;
+    g.clockworkWound = true;
     g.lampLit = true;
     g.finished = true;
     g.dawn = 1;
     g.screen = 'end';
     g.keeperX = 700;
     say(g, 'keeper', 'Dawn breaks over the grey sea. The light is home.');
+  },
+  inside(g) {
+    // inside the tower: the clockwork is wound, the gull watches from
+    // the window, the winding key is in hand. The room reads at a glance.
+    g.gullFed = true;
+    g.knowsOil = true;
+    g.trunkOpen = true;
+    g.room = 'inside';
+    g.enteredInterior = true;
+    g.hasWindingKey = true;
+    g.clockworkWound = true;
+    g.held = 'windingKey';
+    g.keeperX = 780;
+    say(g, 'gull', 'The gears are turning! I can hear them from here.');
   },
 };
 
@@ -112,12 +128,13 @@ function answerGull(p) {
 }
 
 function pickInventory(p) {
-  const item = itemAt(p.x, p.y);
+  const item = itemAt(s, p.x, p.y);
   if (!item) return false;
   s.held = s.held === item ? null : item;
   const heldLine = {
     key: 'The brass key, warm from my pocket. It fits the old sea-chest.',
     fireflies: 'The fireflies stir in their jar, gold as embers. A living flame.',
+    windingKey: 'The brass winding key. The clockwork below takes this one.',
   }[s.held];
   say(s, 'keeper', heldLine || 'Hands empty. Best to look with my eyes first.');
   return true;
@@ -203,7 +220,7 @@ function paintTitle(ctx) {
   ctx.globalAlpha = pulse;
   text(ctx, '— Click to begin —', cx, 382, '20px Georgia, serif', '#ffe9a0', 'center');
   ctx.globalAlpha = 1;
-  text(ctx, 'Click the lamp, the chest and the gull. Mind what the gull remembers.', cx, 432, '15px Georgia, serif', '#9a90b0', 'center');
+  text(ctx, 'Click the lamp, the chest, the gull — and the tower door. Mind what the gull remembers.', cx, 432, '15px Georgia, serif', '#9a90b0', 'center');
   ctx.restore();
 }
 
@@ -212,7 +229,7 @@ function paintEnding(ctx) {
   ctx.fillStyle = 'rgba(20,10,8,0.35)';
   ctx.fillRect(0, 0, STAGE_W, 300);
   text(ctx, 'Dawn breaks over the grey sea.', 60, 140, '50px Georgia, serif', '#fff2cf');
-  text(ctx, 'The light is home. The keeper did it — with a gull, a key, and a jar of fireflies.', 60, 192, 'italic 23px Georgia, serif', '#ffe9a0');
+  text(ctx, 'The light is home. The keeper did it — with a gull, a key, a jar of fireflies, and gears that turn again.', 60, 192, 'italic 23px Georgia, serif', '#ffe9a0');
   ctx.globalAlpha = 0.65 + 0.35 * Math.sin(s.clock * 2.2);
   text(ctx, '— Click to play again —', 60, 252, '19px Georgia, serif', '#ffe9a0');
   ctx.restore();

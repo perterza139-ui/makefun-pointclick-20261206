@@ -1,15 +1,17 @@
-// inventory.js — the strip at the bottom of the screen. Exactly two
-// objects, as the story gives the keeper: a brass key and a jar of
-// fireflies. Click one to take it in hand; click a hotspot to use it.
-// Click the same one again to put it down.
+// inventory.js — the strip at the bottom of the screen. Three objects,
+// as the story gives the keeper: a brass key, a jar of fireflies, and
+// the brass winding key that wakes the clockwork. Click one to take it
+// in hand; click a hotspot to use it. Click the same one again to put
+// it down.
 //
 // Each slot is one row of a small table (id, label, painter), so the
 // strip is rendered by a single loop instead of a branch per object.
 import { STAGE_W, STAGE_H } from './scene.js';
 
 const STRIP_TOP = 628;
-const SLOT_W = 300;
+const SLOT_W = 280;
 const SLOT_H = 76;
+const SLOT_GAP = 24;
 
 function keyGlyph(ctx, cx, cy) {
   ctx.save();
@@ -62,26 +64,57 @@ function jarGlyph(ctx, cx, cy, s) {
   ctx.restore();
 }
 
+function windingKeyGlyph(ctx, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#d8b45a';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(-6, -4, 8, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(2, 2);
+  ctx.lineTo(20, 14);
+  ctx.moveTo(14, 6);
+  ctx.lineTo(20, 14);
+  ctx.moveTo(10, 12);
+  ctx.lineTo(16, 20);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export const ITEMS = [
-  { id: 'key', name: 'Brass key', paint: keyGlyph },
-  { id: 'fireflies', name: 'Jar of fireflies', paint: jarGlyph },
+  { id: 'key', name: 'Brass key', paint: keyGlyph, owned: (s) => s.hasKey },
+  { id: 'fireflies', name: 'Jar of fireflies', paint: jarGlyph, owned: (s) => s.hasFireflies },
+  { id: 'windingKey', name: 'Winding key', paint: windingKeyGlyph, owned: (s) => s.hasWindingKey },
 ];
 
-export function slotBox(i) {
-  const x = STAGE_W / 2 - SLOT_W - 12 + i * (SLOT_W + 24);
+// The objects the keeper actually carries right now. The winding key
+// only joins the strip once it has been taken from its peg inside the
+// tower — showing it earlier would let the clockwork be wound without
+// ever finding it.
+export function ownedItems(s) {
+  return ITEMS.filter((it) => it.owned(s));
+}
+
+export function slotBox(i, n) {
+  const total = n * SLOT_W + (n - 1) * SLOT_GAP;
+  const x = (STAGE_W - total) / 2 + i * (SLOT_W + SLOT_GAP);
   return { x, y: STRIP_TOP, w: SLOT_W, h: SLOT_H };
 }
 
-export function itemAt(px, py) {
-  for (let i = 0; i < ITEMS.length; i++) {
-    const r = slotBox(i);
-    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return ITEMS[i].id;
+export function itemAt(s, px, py) {
+  const owned = ownedItems(s);
+  for (let i = 0; i < owned.length; i++) {
+    const r = slotBox(i, owned.length);
+    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return owned[i].id;
   }
   return null;
 }
 
-function paintSlot(ctx, s, it, i) {
-  const r = slotBox(i);
+function paintSlot(ctx, s, it, i, n) {
+  const r = slotBox(i, n);
   const held = s.held === it.id;
   ctx.fillStyle = held ? '#3a2f1a' : '#221d2e';
   ctx.strokeStyle = held ? '#e8c860' : '#5a5170';
@@ -118,6 +151,7 @@ export function renderPack(ctx, s) {
   ctx.font = '13px Georgia, serif';
   ctx.textAlign = 'left';
   ctx.fillText('INVENTORY — click an object to take it in hand', 24, STRIP_TOP + 18);
-  for (let i = 0; i < ITEMS.length; i++) paintSlot(ctx, s, ITEMS[i], i);
+  const owned = ownedItems(s);
+  for (let i = 0; i < owned.length; i++) paintSlot(ctx, s, owned[i], i, owned.length);
   ctx.restore();
 }

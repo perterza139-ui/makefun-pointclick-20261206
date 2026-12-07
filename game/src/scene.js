@@ -8,7 +8,8 @@
 // the canvas calls, and each part of the scene is a table of numbers the
 // helpers walk over — so the picture is easy to adjust without touching
 // the drawing code.
-import { perchOf, SPOTS } from './hotspots.js';
+import { perchOf, spotsFor } from './hotspots.js';
+import { renderInterior } from './interior.js';
 
 export const STAGE_W = 1280;
 export const STAGE_H = 720;
@@ -73,11 +74,19 @@ const STARS = Array.from({ length: 110 }, (_, i) => ({
   r: 0.5 + (((i * 0.7548776662) % 1) * 1.4),
   ph: ((i * 0.5698402909) % 1) * Math.PI * 2,
 }));
-const DROPS = Array.from({ length: 80 }, (_, i) => ({
-  x: (i * 131.7) % STAGE_W,
-  y: (i * 71.3) % 560,
-  len: 14 + (i % 5) * 4,
-  fall: 340 + (i % 4) * 60,
+// Two sheets of rain: far drops, thin and slow, and near drops, thicker
+// and faster, so the storm has depth instead of one flat curtain.
+const DROPS_FAR = Array.from({ length: 60 }, (_, i) => ({
+  x: (i * 173.3) % STAGE_W,
+  y: (i * 97.1) % 560,
+  len: 10 + (i % 4) * 3,
+  fall: 200 + (i % 3) * 40,
+}));
+const DROPS_NEAR = Array.from({ length: 50 }, (_, i) => ({
+  x: (i * 211.7) % STAGE_W,
+  y: (i * 83.9) % 560,
+  len: 18 + (i % 5) * 5,
+  fall: 420 + (i % 4) * 70,
 }));
 
 // The cliff's top edge, left to right.
@@ -87,9 +96,14 @@ const CLIFF_TOP = [
 ];
 
 export function renderScene(ctx, s) {
+  if (s.room === 'inside') {
+    renderInterior(ctx, s);
+    return;
+  }
   const d = s.dawn;
   sky(ctx, s, d);
   moon(ctx, d);
+  dawnSun(ctx, d);
   sea(ctx, s, d);
   cliff(ctx);
   tower(ctx, s);
@@ -98,6 +112,19 @@ export function renderScene(ctx, s) {
   gull(ctx, s);
   rain(ctx, s, d);
   shade(ctx);
+}
+
+// The sun, rising over the sea as dawn breaks.
+function dawnSun(ctx, d) {
+  if (d < 0.45) return;
+  const t = (d - 0.45) / 0.55;
+  const y = 428 - t * 70;
+  const halo = ctx.createRadialGradient(1080, y, 4, 1080, y, 110);
+  halo.addColorStop(0, 'rgba(255,196,110,0.75)');
+  halo.addColorStop(1, 'rgba(255,196,110,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(960, y - 120, 240, 240);
+  disc(ctx, 1080, y, 26, '#ffdf9e');
 }
 
 function sky(ctx, s, d) {
@@ -159,6 +186,16 @@ function sea(ctx, s, d) {
     ctx.quadraticCurveTo(x + 14, y - 6, x + 30, y);
     ctx.stroke();
   }
+  if (s.lampLit) {
+    // the lit lamp throws a shimmering path of gold across the water
+    const shimmer = 0.5 + 0.3 * Math.sin(s.clock * 2.1);
+    ctx.fillStyle = `rgba(255,214,130,${0.10 * shimmer})`;
+    for (let i = 0; i < 6; i++) {
+      const w = 60 + i * 22;
+      const y = 412 + i * 14;
+      ctx.fillRect(905 - w / 2, y, w, 5);
+    }
+  }
   ctx.restore();
 }
 
@@ -199,15 +236,20 @@ function tower(ctx, s) {
   }
   lampRoom(ctx, s, tx);
   if (!s.lampLit) return;
-  // the beam: a slow sweeping cone of light
+  // the beam: a slow sweeping cone of light, with a wider softer cone
+  // behind it so the light feels like it fills the night
   const ang = -0.5 + 0.45 * Math.sin(s.clock * 0.35);
   ctx.save();
   ctx.translate(tx, 132);
   ctx.rotate(ang);
+  const wide = ctx.createLinearGradient(0, 0, -700, 0);
+  wide.addColorStop(0, 'rgba(255,240,180,0.22)');
+  wide.addColorStop(1, 'rgba(255,240,180,0)');
+  poly(ctx, [[0, -26], [-700, -150], [-700, 150], [0, 26]], wide);
   const beam = ctx.createLinearGradient(0, 0, -700, 0);
-  beam.addColorStop(0, 'rgba(255,240,180,0.5)');
+  beam.addColorStop(0, 'rgba(255,240,180,0.55)');
   beam.addColorStop(1, 'rgba(255,240,180,0)');
-  poly(ctx, [[0, -14], [-700, -90], [-700, 90], [0, 14]], beam);
+  poly(ctx, [[0, -14], [-700, -100], [-700, 100], [0, 14]], beam);
   ctx.restore();
 }
 
@@ -280,14 +322,19 @@ function trunk(ctx, s) {
 function gull(ctx, s) {
   const p = perchOf(s);
   const bob = Math.sin(s.clock * 1.6) * 2;
+  const tilt = Math.sin(s.clock * 0.9) * 0.12;
   ctx.save();
   ctx.translate(p.x, p.y + bob);
   poly(ctx, [[-16, 2], [-30, -6], [-28, 6]], '#cfd4dc'); // tail
   oval(ctx, 0, 0, 22, 13, -0.15, '#f4f6f8'); // body
   oval(ctx, -2, -2, 14, 7, -0.35, '#b9c0cc'); // folded wing
-  disc(ctx, 18, -12, 9, '#f4f6f8'); // head
-  poly(ctx, [[26, -14], [38, -10], [26, -8]], '#e8912a'); // beak
-  disc(ctx, 20, -13, 2.2, '#1c1c22'); // eye — it watches you
+  ctx.save();
+  ctx.translate(16, -12);
+  ctx.rotate(tilt); // idle head tilt — it is always watching you
+  disc(ctx, 0, 0, 9, '#f4f6f8'); // head
+  poly(ctx, [[8, -2], [20, 2], [8, 4]], '#e8912a'); // beak
+  disc(ctx, 2, -1, 2.2, '#1c1c22'); // eye — it watches you
+  ctx.restore();
   seg(ctx, [[-4, 12], [-4, 20]], '#e8912a', 2);
   seg(ctx, [[6, 12], [6, 20]], '#e8912a', 2);
   ctx.restore();
@@ -296,13 +343,22 @@ function gull(ctx, s) {
 function rain(ctx, s, d) {
   if (d > 0.85) return; // the rain stops as dawn breaks
   ctx.save();
-  ctx.strokeStyle = 'rgba(190,205,240,0.28)';
-  ctx.lineWidth = 1.5;
-  for (const r of DROPS) {
+  ctx.strokeStyle = 'rgba(190,205,240,0.16)';
+  ctx.lineWidth = 1;
+  for (const r of DROPS_FAR) {
     const y = (r.y + s.clock * r.fall) % 560;
     ctx.beginPath();
     ctx.moveTo(r.x, y);
-    ctx.lineTo(r.x - 6, y + r.len);
+    ctx.lineTo(r.x - 4, y + r.len);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(190,205,240,0.32)';
+  ctx.lineWidth = 1.8;
+  for (const r of DROPS_NEAR) {
+    const y = (r.y + s.clock * r.fall) % 560;
+    ctx.beginPath();
+    ctx.moveTo(r.x, y);
+    ctx.lineTo(r.x - 7, y + r.len);
     ctx.stroke();
   }
   ctx.restore();
@@ -325,7 +381,7 @@ function shade(ctx) {
 export function renderHoverFrame(ctx, s, hoverId) {
   if (s.screen !== 'play') return;
   const pulse = 0.45 + 0.3 * Math.sin(s.clock * 2.4);
-  for (const spot of SPOTS) {
+  for (const spot of spotsFor(s)) {
     const r = spot.box(s);
     const cx = r.x + r.w / 2;
     const cy = r.y - 12;
@@ -335,7 +391,7 @@ export function renderHoverFrame(ctx, s, hoverId) {
     ctx.restore();
   }
   if (!hoverId) return;
-  const spot = SPOTS.find((h) => h.id === hoverId);
+  const spot = spotsFor(s).find((h) => h.id === hoverId);
   if (!spot) return;
   const r = spot.box(s);
   ctx.save();

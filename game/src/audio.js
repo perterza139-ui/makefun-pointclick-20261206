@@ -127,4 +127,16 @@ export const sound = {
     [523, 659, 784, 1047].forEach((f, i) =>
       voice({ from: f, dur: 0.5, vol: 0.1, at: i * 0.12 }));
   },
+  door() {
+    // a heavy wooden door on old hinges: low creak, then a soft thud
+    voice({ from: 90, to: 60, dur: 0.35, type: 'sawtooth', vol: 0.05 });
+    voice({ from: 70, dur: 0.1, vol: 0.08, at: 0.32 });
+  },
+  gears() {
+    // the clockwork waking: a ratchet of clicks, then a low turning hum
+    for (let i = 0; i < 6; i++) {
+      voice({ from: 300 + i * 40, dur: 0.05, type: 'square', vol: 0.05, at: i * 0.07 });
+    }
+    voice({ from: 120, to: 180, dur: 0.9, type: 'triangle', vol: 0.06, at: 0.45 });
+  },
 };

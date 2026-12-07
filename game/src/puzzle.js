@@ -2,7 +2,11 @@
 // The chain: meet the gull (feed it a crumb, or shoo it — it remembers)
 // -> it tells you the oil hides in the sea-chest -> unlock the chest
 // with the brass key -> take the oil -> find the flint striker in the
-// coat pocket -> oil the lamp -> light it with the fireflies -> dawn.
+// coat pocket -> oil the lamp. Then the tower itself: step through the
+// lighthouse door, take the brass winding key from its peg, wind the
+// clockwork until the gears turn, and come back out. Only then, with
+// the fireflies in hand and a spark from the flint, does the lamp
+// catch — and dawn breaks.
 // Every function takes the state first, so the state is one plain object
 // the scene, the keeper and the dialogue all read.
 import { sound } from './audio.js';
@@ -10,21 +14,27 @@ import { sound } from './audio.js';
 export function createGameState() {
   return {
     screen: 'title', // 'title' | 'play' | 'end'
+    room: 'outside', // 'outside' | 'inside' — the cliff top or the tower room
     keeperX: 220,
     keeperTarget: null,
     facing: 1,
-    queued: null, // 'gull' | 'chest' | 'lamp' | 'pocket' — runs on arrival
+    queued: null, // 'gull' | 'chest' | 'lamp' | 'pocket' | 'door' | 'exit' | 'windingKey' | 'clockwork' | 'window' — runs on arrival
     gullFed: false,
     gullShooed: false,
     knowsOil: false,
     trunkOpen: false,
     hasOil: false,
     hasFlint: false,
+    hasKey: true, // the keeper starts the night with his brass key
+    hasFireflies: true, // and the jar of fireflies
+    enteredInterior: false,
+    hasWindingKey: false,
+    clockworkWound: false,
     lampOiled: false,
     lampLit: false,
     finished: false,
     dawn: 0, // 0 = night, 1 = full dawn
-    held: null, // 'key' | 'fireflies' — the inventory item in hand
+    held: null, // 'key' | 'fireflies' | 'windingKey' — the inventory item in hand
     line: '',
     speaker: '',
     choosing: false, // the gull's feed-or-shoo buttons are showing
@@ -97,6 +107,61 @@ function searchPocket(s) {
   say(s, 'keeper', 'A flint striker in my coat pocket. That should give the fireflies a spark.');
 }
 
+// Step through the tower door, into the lamplight of the stair room.
+function enterTower(s) {
+  s.room = 'inside';
+  if (!s.enteredInterior) {
+    s.enteredInterior = true;
+    say(s, 'gull', 'So the keeper finally comes inside. The gears stopped years ago — wind them, if you can.');
+  } else {
+    say(s, 'keeper', 'The stair, the gears, the rain on the glass. Home, of a sort.');
+  }
+  sound.door();
+}
+
+function exitTower(s) {
+  s.room = 'outside';
+  say(s, 'keeper', 'Back out into the storm. The lamp is waiting.');
+  sound.door();
+}
+
+function takeWindingKey(s) {
+  if (s.hasWindingKey) {
+    say(s, 'keeper', 'The peg is empty now. The winding key is in my pocket.');
+    return;
+  }
+  s.hasWindingKey = true;
+  say(s, 'keeper', 'A brass winding key, hanging on its peg. The clockwork below must take it.');
+  sound.unlock();
+}
+
+// Wind the clockwork until the gears turn again.
+function windClockwork(s) {
+  if (s.clockworkWound) {
+    say(s, 'keeper', 'The gears are already turning, steady as a heartbeat.');
+    return;
+  }
+  if (s.held !== 'windingKey') {
+    say(s, 'keeper', 'The clockwork is still. It needs the winding key — take it in hand first.');
+    return;
+  }
+  s.clockworkWound = true;
+  s.held = null;
+  say(s, 'gull', 'I heard the gears wake. About time, keeper.');
+  sound.gears();
+}
+
+// The gull at the tower window, watching from the rain.
+function windowGull(s) {
+  if (!s.gullFed && s.gullShooed) {
+    say(s, 'gull', 'Still not talking to you, keeper. ... The gears, though. They stopped.');
+  } else if (s.clockworkWound) {
+    say(s, 'gull', 'The gears are turning! I can hear them from here.');
+  } else {
+    say(s, 'gull', 'Wind the clockwork, keeper. The lamp can’t turn without it.');
+  }
+}
+
 function workLamp(s) {
   if (s.lampLit) {
     say(s, 'keeper', 'She burns bright. Dawn can come now.');
@@ -121,6 +186,10 @@ function workLamp(s) {
     say(s, 'keeper', 'I need a spark first');
     return;
   }
+  if (!s.clockworkWound) {
+    say(s, 'gull', 'The gears are asleep. Wind the clockwork first.');
+    return;
+  }
   s.lampLit = true;
   s.finished = true;
   s.held = null;
@@ -134,7 +203,11 @@ export function arrive(s) {
   s.queued = null;
   if (job === 'gull') {
     if (s.gullFed) {
-      say(s, 'gull', "The oil's in the chest, keeper — I already told you. Your brass key. Go on.");
+      if (s.trunkOpen && !s.enteredInterior) {
+        say(s, 'gull', "There's a door in the tower, keeper. The gears inside have stopped.");
+      } else {
+        say(s, 'gull', "The oil's in the chest, keeper — I already told you. Your brass key. Go on.");
+      }
     } else {
       say(s, 'gull', 'The gull eyes you, head cocked. It looks hungry — or suspicious. It remembers everything.');
       s.choosing = true;
@@ -145,5 +218,15 @@ export function arrive(s) {
     searchPocket(s);
   } else if (job === 'lamp') {
     workLamp(s);
+  } else if (job === 'door') {
+    enterTower(s);
+  } else if (job === 'exit') {
+    exitTower(s);
+  } else if (job === 'windingKey') {
+    takeWindingKey(s);
+  } else if (job === 'clockwork') {
+    windClockwork(s);
+  } else if (job === 'window') {
+    windowGull(s);
   }
 }
