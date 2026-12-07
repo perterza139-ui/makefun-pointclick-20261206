@@ -6,14 +6,17 @@
 // they are in the picture now.
 //
 // What is still drawn in code, on top of the painting: the gull on
-// the window sill, the brass winding key hanging on its peg on the
-// wall (until you take it), and, once the clockwork is wound, a warm
-// glow over the gears with dust motes drifting in the lamplight —
-// the picture's gears cannot turn, so the light is what says they
-// are awake. The keeper walks the same floor line (y = 520), so his
-// figure and the pocket hotspot need no special case in here.
-import { STAGE_W, STAGE_H, PAL, disc, oval, poly, seg, wash, grain } from './palette.js';
+// the window sill (gull.js draws it in layered watercolour washes,
+// so it sits in the painting instead of on it like a sticker), the
+// brass winding key hanging on its peg on the wall (until you take
+// it), and, once the clockwork is wound, a warm glow over the gears
+// with dust motes drifting in the lamplight — the picture's gears
+// cannot turn, so the light is what says they are awake. The keeper
+// walks the same floor line (y = 520), so his figure and the pocket
+// hotspot need no special case in here.
+import { STAGE_W, STAGE_H, disc, seg, wash, grain } from './palette.js';
 import { drawBackdrop } from './backdrops.js';
+import { drawGull } from './gull.js';
 import { lightPool, dustMotes } from './depth.js';
 
 // Where things sit in the painting, after the 30px upward shift
@@ -21,30 +24,6 @@ import { lightPool, dustMotes } from './depth.js';
 const GEARS = { x: 657, y: 220 }; // the clockwork's centre
 const SILL = { x: 360, y: 285 }; // the window sill, where the gull sits
 const PEG = { x: 440, y: 360 }; // the peg on the wall, below the window
-
-function windowGull(ctx, s) {
-  // the gull, perched on the sill, watching in — warm cream feathers
-  const bob = Math.sin(s.clock * 1.6) * 1.5;
-  const tilt = Math.sin(s.clock * 0.9) * 0.1;
-  ctx.save();
-  wash(ctx, SILL.x, SILL.y + 18, 26, [20, 12, 6], 0.28);
-  ctx.translate(SILL.x, SILL.y + bob);
-  ctx.rotate(tilt);
-  poly(ctx, [[-18, 0], [-32, -8], [-30, 4]], '#e8dcc0');
-  wash(ctx, 0, 0, 24, [255, 248, 232], 0.5);
-  oval(ctx, 0, 0, 22, 13, -0.15, '#fff8e8');
-  oval(ctx, -2, -2, 14, 7, -0.35, '#e0cfa8');
-  ctx.save();
-  ctx.translate(16, -12);
-  ctx.rotate(tilt * 2);
-  disc(ctx, 0, 0, 9, '#fff8e8');
-  poly(ctx, [[8, -2], [20, 2], [8, 4]], '#e8912a');
-  disc(ctx, 2, -1, 2.2, '#1c1c22');
-  ctx.restore();
-  seg(ctx, [[-4, 12], [-4, 20]], '#e8912a', 2);
-  seg(ctx, [[6, 12], [6, 20]], '#e8912a', 2);
-  ctx.restore();
-}
 
 function pegAndKey(ctx, s) {
   // the peg on the wall, and the winding key while it still hangs there
@@ -90,7 +69,9 @@ function woundGlow(ctx, s) {
 
 export function renderInterior(ctx, s) {
   drawBackdrop(ctx, 'interior');
-  windowGull(ctx, s);
+  // the gull, perched on the sill, watching in (gull.js draws it in
+  // layered watercolour washes, so it sits in the painting)
+  drawGull(ctx, SILL.x, SILL.y, s.clock);
   pegAndKey(ctx, s);
   woundGlow(ctx, s);
   grain(ctx);

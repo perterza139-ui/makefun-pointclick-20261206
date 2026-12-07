@@ -8,19 +8,22 @@
 // s.dawn goes 0 -> 1.
 //
 // What is still drawn in code, on top of the painting: the gull
-// (perched on the railing in the picture), the rain, the drifting
-// fog, the lamp's sweeping beam once it is lit, and the grain and
-// warm vignette that make the picture read as paper. The dialogue
-// bar and inventory strip still cover the bottom of the stage, so
-// the picture is shifted up 30px (see backdrops.js) to keep the
+// (perched on the railing in the picture — gull.js draws it in
+// layered watercolour washes, so it sits in the painting instead of
+// on it like a sticker), the rain, the drifting fog, the lamp's
+// sweeping beam once it is lit, and the grain and warm vignette
+// that make the picture read as paper. The dialogue bar and
+// inventory strip still cover the bottom of the stage, so the
+// picture is shifted up 30px (see backdrops.js) to keep the
 // sea-chest's lock and the tower door clear of them.
 import { perchOf, spotsFor } from './hotspots.js';
 import { renderInterior } from './interior.js';
 import { fog, beam } from './depth.js';
 import { drawBackdrop } from './backdrops.js';
+import { drawGull } from './gull.js';
 import {
   STAGE_W, STAGE_H, FLOOR_Y, PAL,
-  disc, oval, poly, seg, wash, grain,
+  poly, grain,
 } from './palette.js';
 
 export { STAGE_W, STAGE_H, FLOOR_Y };
@@ -56,61 +59,14 @@ export function renderScene(ctx, s) {
   drawBackdrop(ctx, 'outdoor');
   if (d > 0) drawBackdrop(ctx, 'dawn', d);
   fog(ctx, s, d);
-  gull(ctx, s);
+  // the gull, perched on the railing in the painting (gull.js draws
+  // it in layered watercolour washes, so it sits in the picture)
+  const p = perchOf(s);
+  drawGull(ctx, p.x, p.y, s.clock);
   if (s.lampLit) beam(ctx, s, LAMP_X, LAMP_Y);
   rain(ctx, s, d);
   grain(ctx);
   shade(ctx);
-}
-
-// The gull, perched on the railing in the painting. Soft cream
-// feathers, a warm wash where the lantern light falls, an idle head
-// tilt — and a soft contact shadow under its feet, so it sits on the
-// rail instead of floating over the picture.
-function gull(ctx, s) {
-  const p = perchOf(s);
-  const bob = Math.sin(s.clock * 1.6) * 2;
-  const tilt = Math.sin(s.clock * 0.9) * 0.12;
-  ctx.save();
-  // contact shadow: a soft dark wash where its feet meet the rail
-  wash(ctx, p.x, p.y + 20, 26, [20, 12, 6], 0.28);
-  ctx.translate(p.x, p.y + bob);
-  poly(ctx, [[-16, 2], [-30, -6], [-28, 6]], '#e8dcc0'); // tail
-  // tail feather separations, so the tail is feathers, not a triangle
-  ctx.strokeStyle = 'rgba(120,100,70,0.6)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-18, 1);
-  ctx.lineTo(-28, -4);
-  ctx.moveTo(-18, 3);
-  ctx.lineTo(-27, 4);
-  ctx.stroke();
-  // body: a soft wash first, then the cream oval, so the edge is
-  // feathered instead of a hard vector outline
-  wash(ctx, 0, 0, 24, [255, 248, 232], 0.5);
-  oval(ctx, 0, 0, 22, 13, -0.15, '#fff8e8'); // body, warm cream
-  oval(ctx, -2, -2, 14, 7, -0.35, '#e0cfa8'); // folded wing
-  // wing shading: two curved strokes following the wing's fold
-  ctx.strokeStyle = 'rgba(120,100,70,0.55)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-14, -4);
-  ctx.quadraticCurveTo(-2, -8, 10, -4);
-  ctx.moveTo(-12, 0);
-  ctx.quadraticCurveTo(-1, -4, 11, 0);
-  ctx.stroke();
-  // a soft warm wash on the breast, where the lantern light falls
-  wash(ctx, 8, 6, 12, [255, 200, 130], 0.25);
-  ctx.save();
-  ctx.translate(16, -12);
-  ctx.rotate(tilt); // idle head tilt — it is always watching you
-  disc(ctx, 0, 0, 9, '#fff8e8'); // head
-  poly(ctx, [[8, -2], [20, 2], [8, 4]], '#e8912a'); // beak
-  disc(ctx, 2, -1, 2.2, '#1c1c22'); // eye — it watches you
-  ctx.restore();
-  seg(ctx, [[-4, 12], [-4, 20]], '#e8912a', 2);
-  seg(ctx, [[6, 12], [6, 20]], '#e8912a', 2);
-  ctx.restore();
 }
 
 function rain(ctx, s, d) {

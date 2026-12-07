@@ -67,11 +67,18 @@ function paintPart(ctx, s, part) {
   }
   if (kind === 'coat') {
     // oilskin coat: a warm russet bell shape with wobbly hand-drawn
-    // edges, and a soft wash where the lantern light catches it
+    // edges, and a soft wash where the lantern light catches it.
+    // Layered washes, like the painting: a dark wash on the shadow
+    // side, a warm wash on the lit side, so the coat has a light
+    // side and a dark side instead of one flat fill.
     wpoly(ctx, [
       [-16, 0], [-20, -34], [-10, -44], [10, -44], [20, -34], [16, 0],
     ], PAL.coat, 2, 61);
+    wash(ctx, -10, -22, 14, [20, 8, 4], 0.28);
     wash(ctx, 6, -22, 16, [255, 200, 120], 0.18);
+    wash(ctx, 10, -20, 13, [255, 200, 120], 0.28);
+    // a pale wash at the hem, where the wet cloth catches the light
+    wash(ctx, 0, -4, 14, [255, 230, 180], 0.15);
     // fold lines, so the coat hangs in cloth, not in one flat shape
     ctx.strokeStyle = 'rgba(30,12,6,0.4)';
     ctx.lineWidth = 1.5;
@@ -80,6 +87,8 @@ function paintPart(ctx, s, part) {
     ctx.quadraticCurveTo(-8, -22, -6, -2);
     ctx.moveTo(5, -42);
     ctx.quadraticCurveTo(7, -22, 5, -2);
+    ctx.moveTo(-12, -40);
+    ctx.quadraticCurveTo(-14, -20, -12, -4);
     ctx.stroke();
     // a brass button at the chest
     ctx.fillStyle = '#c9a13a';
@@ -110,6 +119,14 @@ function paintPart(ctx, s, part) {
     ctx.beginPath();
     ctx.arc(x, y, 9, 0, Math.PI * 2);
     ctx.fill();
+    // a hint of a face: one dark eye on the side he faces, and a
+    // warm cheek wash — enough to read as a person at this size,
+    // without a drawn-on cartoon face
+    ctx.fillStyle = '#2a1c10';
+    ctx.beginPath();
+    ctx.arc(3 * s.facing, y - 1, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    wash(ctx, 4 * s.facing, y + 3, 4, [230, 150, 110], 0.3);
     return;
   }
   if (kind === 'beard') {
@@ -120,8 +137,11 @@ function paintPart(ctx, s, part) {
     return;
   }
   if (kind === 'hat') {
-    // wide-brimmed hat, amber as the collar, with a soft dark band
+    // wide-brimmed hat, amber as the collar, with a soft dark band;
+    // a darker wash on the crown, so the hat has a lit brim and a
+    // shaded top instead of one flat colour
     wash(ctx, x, y, 18, [201, 161, 58], 0.4);
+    wash(ctx, x, -64, 10, [120, 90, 40], 0.3);
     ctx.fillStyle = PAL.collar;
     ctx.beginPath();
     ctx.ellipse(x, y, 16, 4.5, 0, 0, Math.PI * 2);
@@ -158,6 +178,9 @@ function paintLantern(ctx, s) {
   ctx.fill();
   ctx.fillStyle = '#ffd97a';
   ctx.fillRect(lx - 3, -33, 6, 8);
+  // a bright core, so the lantern has a flame, not a flat yellow pane
+  ctx.fillStyle = '#fff3c0';
+  ctx.fillRect(lx - 1.5, -31, 3, 4);
 }
 
 export function renderKeeper(ctx, s) {
